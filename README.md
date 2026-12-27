@@ -44,7 +44,7 @@ You can save the result as a picture, copy it as a YouTube comment, or share it 
 
 ## What it can see, and what it sends
 
-- It counts how many updates each mouse sends. Those updates also say which buttons are down and how far the mouse moved, and the app doesn't look at that part. It never sees your keyboard.
+- It counts how many updates each mouse sends. Those updates also say which buttons are down and how far the mouse moved, and the app doesn't look at that part. It doesn't look at your keyboard either.
 - The button and wheel checks use the ordinary mouse events in the app's own window.
 - It has no network code. The [build script](scripts/build.sh) stops if any turns up, in the source or in the finished app.
 - Sharing is optional and happens in your browser. The app opens the website with your numbers after the # in the address, and nothing is sent until you press Share there.
