@@ -9,10 +9,8 @@ import ImageIO
 /// A picture at three sizes, so a small mouse is as sharp as a big one.
 struct Pic {
     private let sizes: [Image]
-    let full: CGImage
 
     init(_ image: CGImage) {
-        full = image
         var list = [Image(decorative: image, scale: 1).interpolation(.high)], last = image
         for _ in 0..<2 {
             let c = Art.canvas(max(1, last.width / 2), max(1, last.height / 2))

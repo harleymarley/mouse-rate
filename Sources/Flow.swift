@@ -80,7 +80,6 @@ final class Flow: ObservableObject {
 
     // MARK: colors and cheeky mode
 
-    private static let files = Art.Files(Bundle.main.url(forResource: "mouse", withExtension: nil))
     private var painting = 0
 
     /// Colors the mouse in the background. It fades in when it's ready.
@@ -88,9 +87,9 @@ final class Flow: ObservableObject {
         painting += 1
         let turn = painting, look = self.look
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            guard let files = Flow.files else { return }
-            let art = Art(look: look, files: files)
-            DispatchQueue.main.async { if let self = self, self.painting == turn { self.stage.art = art; self.stage.wake() } }
+            // the plain pictures are read again for every color set, so they don't take up memory in between
+            let art = autoreleasepool { Art.Files(Bundle.main.url(forResource: "mouse", withExtension: nil)).map { Art(look: look, files: $0) } }
+            DispatchQueue.main.async { if let self = self, let art = art, self.painting == turn { self.stage.art = art; self.stage.wake() } }
         }
     }
 

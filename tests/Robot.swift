@@ -69,6 +69,7 @@ final class Robot {
         report("start")
         if CommandLine.arguments.contains("race") { race(); return }
         if CommandLine.arguments.contains("install") { install(); return }
+        if CommandLine.arguments.contains("colors") { colors([.blue, .mono, .teal]); return }
         // a real press on the real button
         let z = Sizes(window.contentView!.bounds.size)
         let c0 = cpu()
@@ -89,6 +90,19 @@ final class Robot {
             click(CGPoint(x: z.side + 60, y: y)) { self.wait(0.03) { next() } }
         }
         next()
+    }
+
+    /// --robot colors: changes the color set a few times and checks that the mouse follows.
+    private func colors(_ left: [Look]) {
+        guard let look = left.first else { say("done"); wait(0.5) { NSApp.terminate(nil) }; return }
+        flow.choose(look)
+        let from = now
+        func check() {
+            if flow.stage.art?.look == look { say(String(format: "%@ after %.0f ms", look.label, (now - from) * 1000)); wait(0.3) { self.colors(Array(left.dropFirst())) } }
+            else if now - from > 5 { say("NEVER: \(look.label)"); colors(Array(left.dropFirst())) }
+            else { wait(0.02) { check() } }
+        }
+        check()
     }
 
     /// --robot install, started from a disk image: moves itself into Applications, opens again from there, and goes
