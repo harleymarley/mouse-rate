@@ -88,7 +88,7 @@ if [ -f Resources/dmg/DS_Store ]; then
   cp Resources/dmg/DS_Store "$STAGE/.DS_Store"
 fi
 hdiutil create -volname "$APP_NAME" -srcfolder "$STAGE" -fs HFS+ -ov -format UDZO "$OUT/MouseRate.dmg"
-shasum -a 256 "$OUT/MouseRate.dmg" | tee "$OUT/MouseRate.dmg.sha256"
+(cd "$OUT" && shasum -a 256 MouseRate.dmg | tee MouseRate.dmg.sha256)    # check it with: shasum -c MouseRate.dmg.sha256
 cp -R "$APP" "$OUT/"
 echo "Done: $OUT/MouseRate.dmg"
 
