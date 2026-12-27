@@ -1,15 +1,20 @@
-Mouse Rate 1.0.3 adds the leaderboard.
+Mouse Rate 2.0 is a new app. It has the look of the new [mouse.almostperfecttech.com](https://mouse.almostperfecttech.com), it shows one step at a time, and it helps with the permission.
 
-**New:** the report asks if you want to share your results on the leaderboard at mouse.almostperfecttech.com. It's optional. The button opens the leaderboard in your browser with your results filled in. Add a nickname or get a made-up one, and choose whether to show your mouse's name. Nothing is shared until you press Share on the website.
+**The permission.** In earlier versions you could turn on Input Monitoring and still be asked for it, because macOS had given it to an older copy of the app. Mouse Rate now moves itself into Applications and replaces the old copy. It opens the list for you and shows its icon right below, so you can drag it in. Then it checks every second whether the switch is on and goes on by itself.
 
-**Still no network code.** The app itself never sends anything. Sharing happens in your browser, and only when you choose to.
+**The test.** The mouse on the screen copies what your hand does and shows you the next move. You move in circles, click left and right, roll the wheel and click as fast as you can. The middle and side buttons aren't a step of their own anymore.
 
-**New:** a Leaderboard link at the bottom of the window.
+**The results.** A grade and four boxes. You can save them as a picture, copy them as a YouTube comment or share them on the leaderboard.
 
-**Also in this version:** Copy and paste in the YouTube comments opens the mouse video (from 1.0.2), and Mouse Rate clears its own old Input Monitoring entry and asks once (from 1.0.1).
+**Also new.** Three color sets, a new icon, and a download window that shows how to install it.
 
-**Updating from an earlier copy:** macOS treats each new version as a new app, so it asks for Input Monitoring one more time. Turn the switch on, then click Quit & Reopen.
+**How to install it**
 
-**Install:** open the DMG and drag Mouse Rate into Applications. The first time you open it, macOS says it can't verify the app because it isn't signed with a paid Apple certificate yet. Go to System Settings > Privacy & Security, scroll down and click Open Anyway. When Mouse Rate asks for Input Monitoring, click Open System Settings, turn on Mouse Rate, then click Quit & Reopen.
+1. Open the download and drag Mouse Rate into Applications.
+2. Open it from there. macOS says it can't check the app, because the app has no paid Apple certificate yet. Click Done.
+3. Go to System Settings > Privacy & Security, scroll down and click Open Anyway.
+4. Press Start the test, then Open the list, and drag the icon into it.
 
-No network code. Nothing is saved or sent by the app. Built from this exact tag by GitHub Actions. The SHA-256 checksum is attached.
+If you had an earlier version, macOS asks for Input Monitoring once more, because it treats every new version as a new app.
+
+It works on macOS 13 and newer, on Apple silicon and Intel. It still has no network code. This version was built on our own Mac with `scripts/build.sh`, because GitHub has retired the machine that built the earlier ones. The SHA-256 checksum is attached.

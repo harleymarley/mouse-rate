@@ -2,13 +2,14 @@
 // build.sh rewrites the values below at build time. The defaults are used for local builds.
 
 enum AppConfig {
-    static let version = "1.0.3"
+    static let version = "2.0.0"
     static let repoURL = "https://github.com/harleymarley/mouse-rate"
     static let siteURL = "https://mouse.almostperfecttech.com"
-    /// Where "Copy and paste in the YouTube comments" sends people: the Almost Perfect Mac mouse video.
+    /// Where "Copy for YouTube" sends people: the Almost Perfect Mac mouse video.
     static let videoURL = "https://youtu.be/xiBbThhUgvY"
-    /// The tip jar (a Buy Me a Coffee page) shown under the report.
+    /// The tip jar, a Buy Me a Coffee page.
     static let coffeeURL = "https://buymeacoffee.com/almostperfecttech"
-    /// When this copy was built. Shown in the header so it's obvious which build is open.
+    static let channelURL = "https://www.youtube.com/@AlmostPerfectReviews"
+    /// When this copy was built. The About window shows it.
     static let built = "dev build"
 }

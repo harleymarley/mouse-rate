@@ -1,73 +1,103 @@
-<p align="center"><img src="Resources/icon.png" width="128" alt="Mouse Rate icon"></p>
+<p align="center"><img src="Resources/icon.png" width="128" alt="The Mouse Rate icon, a white mouse in a yellow ring"></p>
 
-# Mouse Rate
+# Mouse Rate for Mac
 
-**See your mouse's real polling rate on a Mac.** Free and open source, by [Almost Perfect Tech](https://www.youtube.com/@AlmostPerfectReviews). Made for our [Mac mouse video](https://youtu.be/xiBbThhUgvY).
+Mouse Rate is a free, open source Mac app from [Almost Perfect Tech](https://www.youtube.com/@AlmostPerfectReviews). It shows your mouse's real polling rate in Hz, then checks the buttons, the scroll wheel and how fast you can click. The test takes about a minute and ends with a grade.
 
-On a Mac, every polling rate website shows 60 or 120. That number is your screen's refresh rate, not your mouse. macOS receives every report your mouse sends, but it only hands the browser the newest position once per screen refresh.
+**[Download Mouse Rate](https://github.com/harleymarley/mouse-rate/releases/latest/download/MouseRate.dmg)** for macOS 13 Ventura or newer, on Apple silicon or Intel.
 
-Mouse Rate listens to the mouse directly, below the browser, and counts how many reports it sends each second. A 1000Hz gaming mouse shows about 1000. A Bluetooth office mouse shows about 125.
+![Mouse Rate after the speed step. It says 1,000 Hz, that's great, and shows where that sits between slow and overkill.](docs/speed.jpg)
 
-The app is the full Almost Perfect mouse test, built as a real Mac app: the same four guided steps as the website (polling rate, buttons and scroll, double-click and click speed), cheeky mode included. It ends with a report that grades your mouse from A+ to F. You can copy the results into a YouTube comment, save the report as a picture to post, or share your results on the [leaderboard](https://mouse.almostperfecttech.com/#board) if you want to. Step 1 shows your real number, the back and forward side buttons work in step 2, and **Test another mouse** starts over without quitting.
+## Why a website can't show it on a Mac
 
-## Download
+On a Mac, every polling rate website shows about 60 or 120, whatever mouse you have. That number is your screen's refresh rate. Your Mac receives every update the mouse sends, but it only passes the newest position to the browser once per screen refresh.
 
-1. Download **MouseRate.dmg** from the [latest release](../../releases/latest).
-2. Open it and drag **Mouse Rate** into **Applications**.
-3. Open Mouse Rate. The first time, macOS says it can't verify the app. That's because the app isn't signed with a paid Apple developer certificate yet. Open **System Settings > Privacy & Security**, scroll down and click **Open Anyway**.
-4. When Mouse Rate asks for **Input Monitoring**, click **Open System Settings**, turn on **Mouse Rate**, then click **Quit & Reopen**.
-5. Move your mouse in steady circles.
+Mouse Rate reads the mouse itself, below the browser, and counts how many updates arrive each second. We measured these on one MacBook Pro in October 2026. In a browser on that Mac, the Keychron read 120.
 
-Works on macOS 13 Ventura and newer, on Apple silicon and Intel Macs.
+| Mouse | Connection | Real polling rate |
+| --- | --- | --- |
+| Keychron M3 Mini | 2.4 GHz receiver | 1,000 Hz |
+| iBUYPOWER gaming mouse | USB cable | 1,000 Hz |
+| Logitech MX Master 3 | Bluetooth | 125 Hz |
+| Logitech MX Master 3S for Mac | Bluetooth | 125 Hz |
+| Apple Magic Mouse | Bluetooth | 66 to 67 Hz |
 
-## What it does, and what it doesn't
+## Install it
 
-- It counts how many reports each mouse sends per second. That's all.
-- It never reads which keys you press, which buttons you click or where your cursor is.
-- It saves nothing about you or your mouse, and sends nothing. There is no network code in this app, and every build checks for that automatically ([see the workflow](.github/workflows/build.yml)).
-- It's a native app. There's no web page or browser engine inside it, and links to websites open in your normal browser.
-- Sharing on the leaderboard is optional and happens in your browser. The Share on the leaderboard button opens the website with your results after the # in the address, and nothing is sent until you press Share there.
-- It needs Input Monitoring because macOS treats any app that listens to a mouse or keyboard directly that way. You can turn it off again in System Settings at any time.
+1. Open the download and drag Mouse Rate into Applications.
+2. Open it from there. macOS says it can't check the app, because the app has no paid Apple certificate yet. Click Done.
+3. Go to System Settings > Privacy & Security, scroll down and click Open Anyway.
+4. Press Start the test. An app can only read your mouse directly if you allow it, so Mouse Rate opens the Input Monitoring list and shows its icon right below it. Drag the icon into the list and make sure its switch is on. The test goes on by itself.
 
-The whole app is about 2,600 lines of Swift in [`Sources/`](Sources). The polling rate counting is in [`HIDMonitor.swift`](Sources/HIDMonitor.swift), on its own thread so the window's drawing can't slow it down.
+If you open it straight from the download window, it offers to move itself into Applications, and it replaces an older copy that's already there.
+
+## What it checks
+
+- The polling rate, while you move the mouse in circles for a few seconds.
+- The left and right buttons. If one click arrives as two, the switch inside is wearing out.
+- The scroll wheel. If it jumps backwards while you roll it one way, there's dust inside or it's worn.
+- How many times a second you can click.
+
+You can save the result as a picture, copy it as a YouTube comment, or share it on the [leaderboard](https://mouse.almostperfecttech.com/#board). Cheeky mode makes the mouse talk back. There's a switch for it.
+
+![The results screen with a grade, the speed, the buttons, the wheel and the clicks a second.](docs/result.jpg)
+
+## What it can see, and what it sends
+
+- It counts how many updates each mouse sends. Those updates also say which buttons are down and how far the mouse moved, and the app doesn't look at that part. It never sees your keyboard.
+- The button and wheel checks use the ordinary mouse events in the app's own window.
+- It has no network code. The [build script](scripts/build.sh) stops if any turns up, in the source or in the finished app.
+- Sharing is optional and happens in your browser. The app opens the website with your numbers after the # in the address, and nothing is sent until you press Share there.
+- It needs Input Monitoring because macOS asks for that with any app that listens to a mouse or a keyboard directly. You can turn it off again in System Settings at any time.
 
 ## If it keeps asking for Input Monitoring
 
-macOS ties the Input Monitoring setting to the exact copy of the app it was given to. Mouse Rate isn't signed with a paid Apple certificate yet, so every new version looks like a different app to macOS. The old entry stays switched on in System Settings, but it no longer counts, macOS doesn't ask again, and deleting the app doesn't remove it.
+Before 2.0, the switch could be on and Mouse Rate would still ask for it. macOS ties the permission to one exact copy of an app, and without a paid certificate every version counts as a different app. If an older copy was still in Applications, macOS could give the permission to that one.
 
-Since version 1.0.1, Mouse Rate clears its own old entry and asks again by itself, so all you do is turn the switch on. On 1.0.0, or if it's still stuck:
-
-1. Open **System Settings > Privacy & Security > Input Monitoring**.
-2. Select **Mouse Rate** and click the **minus** button to remove it.
-3. Open Mouse Rate and click **Allow**.
-
-Or run this in Terminal, then open Mouse Rate again:
+Since 2.0, Mouse Rate replaces the older copy, clears its own old entry before it opens the list, and checks every second whether the switch is on. If it's still stuck, select Mouse Rate in the list, remove it with the minus button, and press Open the list again. This does the same in Terminal:
 
 ```
 tccutil reset ListenEvent com.almostperfecttech.mouserate
 ```
 
+## How it compares
+
+| | Mouse Rate | A website | [PollingRateTester](https://github.com/HIRBOWD/PollingRateTester) |
+| --- | --- | --- | --- |
+| Real polling rate on a Mac | Yes | No, it shows 60 or 120 | Yes |
+| Buttons and scroll wheel | Yes | Most of them | Not listed |
+| Clicks counted twice | Yes | Some of them | Not listed |
+| Graphs and jitter | No | Some of them | Yes |
+| Intel Macs | Yes | Yes | If you build it yourself |
+
+PollingRateTester is another free, open source Mac app. We compared it by its GitHub page on December 27, 2026.
+
+On Windows you don't need an app. [mouse.almostperfecttech.com](https://mouse.almostperfecttech.com) runs the same test in the browser, and Chrome and Edge see the real number there.
+
 ## Build it yourself
 
-If you'd rather not trust a download, build it from this code. You need a Mac with the Xcode Command Line Tools (`xcode-select --install`).
+You need a Mac with the Xcode Command Line Tools (`xcode-select --install`).
 
 ```
 git clone https://github.com/harleymarley/mouse-rate.git
 cd mouse-rate
 bash scripts/build.sh
-open build/MouseRate.dmg
 ```
 
-Every DMG on the Releases page is built by GitHub Actions from the tagged code, in public. You can compare the SHA-256 checksum in the release with the one in the build log.
+That builds the app for Apple silicon and Intel, makes `build/MouseRate.dmg`, puts the app in Applications and opens it. With `INSTALL=0` in front it only makes the file. `bash scripts/test.sh` checks the measuring rules with made-up mice.
 
-## Prefer Terminal?
+The downloads up to 1.0.3 were built by GitHub Actions. 2.0.0 was built on our own Mac with this script, because GitHub has retired the machine the old job ran on. Every download has its SHA-256 checksum next to it.
 
-The same measurement as a single Swift script lives at [mouse.almostperfecttech.com](https://mouse.almostperfecttech.com) under "Got a Mac?".
-
-## Full mouse test
-
-Polling rate is one of four tests on [mouse.almostperfecttech.com](https://mouse.almostperfecttech.com): polling rate, buttons and scroll, double-click and click speed.
+| File | What it does |
+| --- | --- |
+| [HIDMonitor.swift](Sources/HIDMonitor.swift) | Counts the updates, on a thread of its own so drawing can't slow it down |
+| [Probe.swift](Sources/Probe.swift) | The rules for the speed, the clicks, the wheel and the grade |
+| [Access.swift](Sources/Access.swift) | The permission, and moving into Applications |
+| [Flow.swift](Sources/Flow.swift) | The test, screen by screen |
+| [Stage.swift](Sources/Stage.swift) | The mouse on the screen and everything that moves |
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). The typeface is [Gabarito](https://github.com/naipefoundry/gabarito), under the [SIL Open Font License](Resources/OFL.txt).
+
+Mouse Rate was made for our [video about choosing a mouse for a Mac](https://youtu.be/xiBbThhUgvY). It isn't related to the older Java program called Mouse Rate.
