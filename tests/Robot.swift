@@ -1,19 +1,16 @@
 // Robot.swift
 // Only in test builds (TESTING=1). Takes the whole test in the real window, with made-up mouse events and a made-up
 // 1000 Hz mouse, and writes down what the window said. Run the app with --robot, or with --robot broken for a mouse
-// with a worn button and a skipping wheel.
+// with a worn button and a skipping wheel. With --robot silent the pointer moves but no reports arrive, and the app
+// should go on to the permission.
 
 import SwiftUI
 import AppKit
 
-extension HIDMonitor {
-    /// Reports from a mouse that doesn't exist.
-    func pretend(_ device: MouseDevice, _ times: [Double]) { inject(device, times) }
-}
-
 final class Robot {
     private let flow: Flow
     private let broken: Bool
+    private let silent = CommandLine.arguments.contains("silent")
     private var out = ""
     private var angle = 0.0, last = Screen.start, busy = false, moving: Timer?, sent = 0.0
     private let mouse = MouseDevice(name: "MX Master 3S", transport: "USB")
@@ -109,6 +106,7 @@ final class Robot {
     /// to the list. It checks where the panel is, and draws this app's own windows into pictures.
     private func install() {
         say("running from \(Bundle.main.bundlePath), installed \(Home.installed), older copy \(Home.older?.path ?? "none")")
+        flow.pretendNeedsList()
         flow.begin()
         report("first screen")
         UserDefaults.standard.set("allow", forKey: "robotNext")
@@ -182,12 +180,13 @@ final class Robot {
     }
 
     private func steps() {
-        // the permission isn't there in a test, so the speed step is entered with a made-up mouse
         report("after start")
-        flow.monitor.pretendRunning()
-        flow.go(.move)
+        say("macOS says \(Access.answer()) to Input Monitoring, and the app needs it: \(flow.needsList)")
+        guard flow.screen == .move else { say("WRONG: the speed should come right after the start button"); wait(0.5) { NSApp.terminate(nil) }; return }
         circles()
-        watch()
+        if silent {
+            wait(5) { self.report("nothing arrived"); self.say("the app needs the permission now: \(self.flow.needsList)"); self.say("done"); self.wait(0.5) { NSApp.terminate(nil) } }
+        } else { watch() }
     }
 
     private func circles() {
@@ -200,12 +199,14 @@ final class Robot {
                 return
             }
             self.angle += 0.07
-            self.send(.mouseMoved, CGPoint(x: 560 + cos(self.angle) * 200, y: 380 + sin(self.angle) * 150))
+            // straight to the view, because a window only passes movement on when a real pointer is over it
+            let at = CGPoint(x: 560 + cos(self.angle) * 200, y: self.height - 380 - sin(self.angle) * 150)
+            (self.flow.stage.view as? CaptureView)?.mouseMoved(with: NSEvent.mouseEvent(with: .mouseMoved, location: at, modifierFlags: [], timestamp: self.now, windowNumber: self.window.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0)!)
             let t1 = CACurrentMediaTime() * 1000
             if self.sent == 0 { self.sent = t1 - 8 }
             var times: [Double] = []
             while self.sent < t1 { self.sent += 1; times.append(self.sent) }
-            self.flow.monitor.pretend(self.mouse, times)
+            if !self.silent { self.flow.game.pretend(self.mouse, times) }
         }
         RunLoop.main.add(moving!, forMode: .common)
     }

@@ -48,6 +48,7 @@ final class Flow: ObservableObject {
     private var made = false
 
     let stage = Stage()
+    let game = GameMouse()
     let monitor: HIDMonitor
     let mice: MouseList
     var helper: Helper?
@@ -63,6 +64,12 @@ final class Flow: ObservableObject {
     private var rolled = (ms: 0.0, last: 0.0), leftover: CGFloat = 0
     private var idleAt = 0.0, lastSaid = 0.0, deafUntil = 0.0
     private var words = "", movedOn = false
+    /// How long the pointer has moved in this window, and when it last did.
+    private var pointed = (ms: 0.0, last: 0.0)
+
+    /// macOS 14 and newer pass on every report without a permission (GameMouse.swift). On macOS 13, or if nothing arrives
+    /// that way, the app counts with HIDMonitor.swift, and that needs Input Monitoring.
+    private(set) var needsList = !GameMouse.works
 
     init(monitor: HIDMonitor = HIDMonitor(), mice: MouseList = MouseList()) {
         self.monitor = monitor
@@ -182,7 +189,7 @@ final class Flow: ObservableObject {
         stage.hush()
         for k in Art.Key.allCases { stage.set(k) { $0.to = 0; $0.want = 0 } }
         clicks.racing = false
-        monitor.counting = false
+        monitor.counting = false; game.counting = false
         fine = ""; actions = []; tiles = []; canSkip = false; meter = nil; meterTag = ""; live = 0; filled = 0
         if s != .allow { helper?.close() }
         stayAwake(s != .start && s != .install && s != .end)
@@ -235,6 +242,7 @@ final class Flow: ObservableObject {
 
     /// The first step, or whatever has to happen before it.
     func begin() {
+        if !needsList { go(.move); return }
         if !Home.installed && !skippedMove { go(.install); return }
         go(canListen() ? .move : .allow)
     }
@@ -347,8 +355,10 @@ final class Flow: ObservableObject {
     /// Called when the app opens. Goes on where it left off if it was only moved or reopened for the permission.
     func arrive() {
         paint()
+        game.start()
         let back = Access.takeResume()
         guard back == .allow || back == .move else { go(.start); return }
+        needsList = true
         if canListen() { go(.move); if cheeky { tell(Lines.allowed.deal(), for: 2600) }; return }
         go(.allow)
         if back == .move { didNotStick() }
@@ -374,10 +384,10 @@ final class Flow: ObservableObject {
     // MARK: 1, speed
 
     private func enterMove() {
-        guard monitor.running || monitor.start() else { go(.allow); return }
+        if needsList { guard monitor.running || monitor.start() else { go(.allow); return } } else { game.start() }
         step = .move
-        lanes = [:]; laneDevice = [:]; rate = 0; device = nil
-        monitor.counting = true
+        lanes = [:]; laneDevice = [:]; rate = 0; device = nil; pointed = (0, 0)
+        if needsList { monitor.counting = true } else { game.counting = true }
         stage.want = Stage.moving
         stage.showRing(.whole, 0)
         stage.lastMove = -1e12
@@ -389,7 +399,7 @@ final class Flow: ObservableObject {
 
     private func listen(_ t: Double) {
         var fresh = 0
-        for r in monitor.take() {
+        for r in needsList ? monitor.take() : game.take() {
             if r.device.isTrackpad { trackpadAt = t; continue }
             lanes[r.key, default: SpeedProbe()].feed(r.times)
             laneDevice[r.key] = r.device
@@ -397,6 +407,8 @@ final class Flow: ObservableObject {
         }
         guard !movedOn else { return }
         guard let key = busiest, let lane = lanes[key] else {
+            // There's a mouse and the pointer moves, but macOS doesn't pass anything on. Then it takes the permission after all.
+            if !needsList && !mice.mice.isEmpty && pointed.ms > 1500 && t - trackpadAt > 3000 { needsList = true; begin(); return }
             if t - stage.screenAt > 2500 {
                 show(mice.mice.isEmpty ? "I can’t find a mouse yet. Plug one in, or switch it on."
                      : t - trackpadAt < 1500 ? "That’s the trackpad. Move the mouse you want to test." : words)
@@ -412,7 +424,7 @@ final class Flow: ObservableObject {
             movedOn = true
             rate = lane.result
             device = laneDevice[key]
-            monitor.counting = false
+            monitor.counting = false; game.counting = false
             after(380, "go") { [weak self] in self?.go(.moved) }
         }
     }
@@ -647,7 +659,14 @@ final class Flow: ObservableObject {
         stage.wake()
     }
 
-    func pointer(_ p: CGPoint, at t: Double) { stage.pointerMoved(to: p, at: t) }
+    func pointer(_ p: CGPoint, at t: Double) {
+        if screen == .move {
+            let gap = t - pointed.last
+            if gap > 0 && gap < 100 { pointed.ms += gap }
+            pointed.last = t
+        }
+        stage.pointerMoved(to: p, at: t)
+    }
 
     func skip() {
         switch screen {
@@ -855,6 +874,7 @@ final class Flow: ObservableObject {
 #if TESTING
 /// Made-up results, for the pictures in tests/Harness.swift.
 extension Flow {
+    func pretendNeedsList() { needsList = true }
     func pretend(rate r: Int, device d: MouseDevice) { rate = r; device = d; results[.move] = "\(grouped(r)) Hz" }
     func pretendMove(_ progress: Double, _ hz: Int) {
         go(.start)

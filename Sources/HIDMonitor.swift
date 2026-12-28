@@ -1,6 +1,7 @@
 // HIDMonitor.swift
-// Counts the raw reports each connected mouse sends to this Mac. That is the mouse's real polling rate, measured
-// below the browser and below macOS event coalescing, which is why every website on a Mac shows 60 or 120.
+// Counts the raw reports each connected mouse sends to this Mac, straight from the mouse. macOS only allows that with
+// Input Monitoring, so since 2.1 this is the way out for macOS 13, and for when GameMouse.swift doesn't get anything.
+// The list of connected mice also comes from here. That part needs no permission.
 //
 // The counting runs on its own thread. The main thread is busy drawing at the screen's refresh rate, and if the
 // reports were handled there, they would be picked up about once per frame, which is the very problem this app
@@ -47,6 +48,9 @@ final class MouseList: ObservableObject {
 
     init(fixed: [MouseDevice]? = nil) {
         if let f = fixed { mice = f; return }
+        #if TESTING
+        if CommandLine.arguments.contains("silent") { mice = [MouseDevice(name: "MX Master 3S", transport: "USB")]; return }
+        #endif
         IOHIDManagerSetDeviceMatchingMultiple(manager, miceOnly)
         let me = Unmanaged.passUnretained(self).toOpaque()
         let changed: IOHIDDeviceCallback = { context, _, _, _ in
@@ -90,7 +94,7 @@ final class HIDMonitor {
     private var thread: Thread?
 
     /// Every connection that sent something since the last call, with the time of each report in milliseconds.
-    func take() -> [(key: String, device: MouseDevice, times: [Double])] {
+    func take() -> Reports {
         lock.lock()
         defer { lock.unlock() }
         let out = fresh.compactMap { key, times in devices[key].map { (key: key, device: $0, times: times) } }
@@ -214,11 +218,3 @@ final class HIDMonitor {
         lock.unlock()
     }
 }
-
-#if TESTING
-extension HIDMonitor {
-    func pretendRunning() { running = true }
-    fileprivate func add(_ key: String, _ device: MouseDevice, _ times: [Double]) { lock.lock(); devices[key] = device; if counting { fresh[key, default: []] += times }; lock.unlock() }
-    func inject(_ device: MouseDevice, _ times: [Double]) { add(device.name + "#test", device, times) }
-}
-#endif

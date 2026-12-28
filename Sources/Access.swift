@@ -1,5 +1,8 @@
 // Access.swift
-// Input Monitoring, the one permission Mouse Rate needs, and living in Applications, which that permission depends on.
+// Input Monitoring, and living in Applications, which that permission depends on.
+//
+// Since 2.1 almost nobody sees this part, because GameMouse.swift counts without a permission. It's for macOS 13, and for
+// a Mac where nothing arrives that way.
 //
 // Mouse Rate isn't signed with a paid Apple certificate yet, so macOS ties the permission to one exact build of the
 // app. Three things used to go wrong, and all of them looked like "I turned it on and it still asks":
