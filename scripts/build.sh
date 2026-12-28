@@ -2,13 +2,13 @@
 # Builds "Mouse Rate.app" (Apple silicon + Intel) and MouseRate.dmg.
 # Needs a Mac with the Xcode Command Line Tools (xcode-select --install). No Xcode project needed.
 #
-#   ./scripts/build.sh                 # version 2.0.0
+#   ./scripts/build.sh                 # version 2.0.1
 #   VERSION=2.1.0 ./scripts/build.sh
 #   TESTING=1 INSTALL=0 ./scripts/build.sh   # a copy for the tests in tests/, never for release
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VERSION="${VERSION:-2.0.0}"
+VERSION="${VERSION:-2.0.1}"
 REPO_URL="${REPO_URL:-https://github.com/harleymarley/mouse-rate}"
 SITE_URL="${SITE_URL:-https://mouse.almostperfecttech.com}"
 # The Almost Perfect Mac mouse video. "Copy for YouTube" opens it.

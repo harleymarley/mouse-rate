@@ -93,7 +93,7 @@ enum Harness {
             if want("helper") {
                 let f = flow(look), h = Helper(flow: f)
                 h.refresh()
-                for (i, m) in [Helper.Moment.drag, .turnOn, .done].enumerated() {
+                for (i, m) in [Helper.Moment.turnOn, .add, .done].enumerated() {
                     h.pretend(m)
                     let r = ImageRenderer(content: HelperView(helper: h))
                     r.scale = 2

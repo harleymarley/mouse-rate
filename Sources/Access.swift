@@ -10,6 +10,9 @@
 //      to the old copy. So Mouse Rate moves itself into Applications first and replaces the old one.
 //   3. macOS answers "is it allowed?" once per process and then repeats that answer. So while it waits, Mouse Rate
 //      asks from a fresh process (this same app, started with --check-access, which only asks and quits).
+//
+// Mouse Rate gets into the list by asking macOS for the permission. Nobody has to drag it there. Since macOS 27.3 the
+// privacy lists don't take a dragged app anymore.
 
 import AppKit
 import Security
@@ -40,6 +43,15 @@ enum Access {
     /// Removes Mouse Rate's own entry with Apple's tccutil. The bundle ID is always passed, so no other app is touched.
     static func forget() {
         _ = run(URL(fileURLWithPath: "/usr/bin/tccutil"), ["reset", "ListenEvent", bundleID])
+    }
+
+    /// Asks macOS for the permission. macOS puts this copy into its list with the switch off. Some versions also show a
+    /// question of their own, with a button to System Settings. macOS 27.3.1 doesn't. Call it off the main thread.
+    static func ask() {
+        #if TESTING
+        if UserDefaults.standard.bool(forKey: "robotQuiet") { return }
+        #endif
+        _ = IOHIDRequestAccess(kIOHIDRequestTypeListenEvent)
     }
 
     static func openList() {

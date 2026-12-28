@@ -1,6 +1,6 @@
 // Lesson.swift
-// Two short films drawn inside the ring: the icon going into Applications, and the icon going into the
-// Input Monitoring list and its switch turning on.
+// Two short films drawn inside the ring: the icon going into Applications, and the switch next to Mouse Rate in the
+// Input Monitoring list turning on.
 
 import SwiftUI
 
@@ -38,57 +38,47 @@ enum Lesson {
         g.fill(p, with: .color(Look.night.color))
     }
 
-    private static func toggle(_ g: GraphicsContext, _ x: CGFloat, _ y: CGFloat, _ h: CGFloat, on: CGFloat, color: Color) {
+    /// The color of a switch that's off.
+    static let off = RGB(0xc9d2d3)
+
+    private static func toggle(_ g: GraphicsContext, _ x: CGFloat, _ y: CGFloat, _ h: CGFloat, on: CGFloat, color: Color, off: RGB = Lesson.off) {
         let w = h * 1.75, r = CGRect(x: x - w, y: y - h / 2, width: w, height: h), pill = Path(roundedRect: r, cornerRadius: h / 2), knob = h * 0.78, gap = (h - knob) / 2
-        g.fill(pill, with: .color(RGB(0xc9d2d3).color))
+        g.fill(pill, with: .color(off.color))
         var c = g
         c.opacity *= Double(on)
         c.fill(pill, with: .color(color))
         g.fill(Path(ellipseIn: CGRect(x: r.minX + gap + (w - knob - gap * 2) * on, y: y - knob / 2, width: knob, height: knob)), with: .color(.white))
     }
 
-    // MARK: into the list
+    // MARK: the switch in the list
 
+    /// Mouse Rate is already in the list, because it asked macOS. The film shows which switch to turn on.
     private static func list(_ g: GraphicsContext, _ S: CGFloat, _ look: Look, _ icon: Image?, _ t: CGFloat) {
-        let paper = CGRect(x: S * 0.175, y: S * 0.2, width: S * 0.65, height: S * 0.405), row = S * 0.108, x0 = paper.minX + S * 0.035, x1 = paper.maxX - S * 0.035
-        let gray = RGB(0xe6ebeb).color, quiet = RGB(0xcdd6d7).color, on = look.isMono ? RGB(0x2f9e5b).color : RGB(0x2f9e5b).color
+        let paper = CGRect(x: S * 0.165, y: S * 0.225, width: S * 0.67, height: S * 0.52), row = S * 0.118, x0 = paper.minX + S * 0.036, x1 = paper.maxX - S * 0.036
+        let gray = RGB(0xe6ebeb).color, quiet = RGB(0xcdd6d7).color
         g.fill(Path(roundedRect: paper, cornerRadius: S * 0.036, style: .continuous), with: .color(.white))
-        text(g, "Input Monitoring", S * 0.042, .heavy, Look.night.color, x0, paper.minY + S * 0.052)
-        let top = paper.minY + S * 0.095
-        func rowBox(_ i: Int) -> CGRect { CGRect(x: paper.minX + S * 0.018, y: top + CGFloat(i) * (row + S * 0.012), width: paper.width - S * 0.036, height: row) }
-        func other(_ i: Int, _ width: CGFloat) {
-            let r = rowBox(i), s = row * 0.6
+        text(g, "Input Monitoring", S * 0.044, .heavy, Look.night.color, x0, paper.minY + S * 0.056)
+        let top = paper.minY + S * 0.104
+        func box(_ i: Int) -> CGRect { CGRect(x: paper.minX + S * 0.018, y: top + CGFloat(i) * (row + S * 0.012), width: paper.width - S * 0.036, height: row) }
+        func other(_ i: Int, _ width: CGFloat, on: CGFloat) {
+            let r = box(i), s = row * 0.6
             g.fill(Path(roundedRect: r, cornerRadius: S * 0.024, style: .continuous), with: .color(gray))
-            g.fill(Path(roundedRect: CGRect(x: x0 + S * 0.004, y: r.midY - s / 2, width: s, height: s), cornerRadius: s * 0.24, style: .continuous), with: .color(quiet))
-            g.fill(Path(roundedRect: CGRect(x: x0 + s + S * 0.026, y: r.midY - S * 0.011, width: width, height: S * 0.022), cornerRadius: S * 0.011), with: .color(quiet))
-            toggle(g, x1, r.midY, row * 0.42, on: 0, color: on)
+            g.fill(Path(roundedRect: CGRect(x: x0 + S * 0.006, y: r.midY - s / 2, width: s, height: s), cornerRadius: s * 0.24, style: .continuous), with: .color(quiet))
+            g.fill(Path(roundedRect: CGRect(x: x0 + s + S * 0.028, y: r.midY - S * 0.011, width: width, height: S * 0.022), cornerRadius: S * 0.011), with: .color(quiet))
+            toggle(g, x1, r.midY, row * 0.42, on: on, color: quiet)
         }
-        other(0, S * 0.2)
+        other(0, S * 0.2, on: 1)
+        other(2, S * 0.15, on: 1)
 
-        // our own row: an empty slot until the icon lands in it
-        let r = rowBox(1), go = part(t, 0.16, 0.46), landed = part(t, 0.47, 0.53), s = row * 0.72
-        var empty = g
-        empty.opacity *= Double(1 - landed)
-        empty.stroke(Path(roundedRect: r.insetBy(dx: 2, dy: 2), cornerRadius: S * 0.022, style: .continuous), with: .color(RGB(0x9fb2b4).color), style: StrokeStyle(lineWidth: max(2, S * 0.005), lineCap: .round, dash: [S * 0.014, S * 0.016]))
-        var ours = g
-        ours.opacity *= Double(landed)
-        ours.fill(Path(roundedRect: r, cornerRadius: S * 0.024, style: .continuous), with: .color(gray))
-        text(ours, "Mouse Rate", S * 0.038, .heavy, Look.night.color, x0 + s + S * 0.022, r.midY)
-        toggle(ours, x1, r.midY, row * 0.5, on: part(t, 0.62, 0.68), color: on)
+        // our own row, in the color that marks what to press
+        let r = box(1), s = row * 0.74, reach = part(t, 0.16, 0.42), tap = part(t, 0.44, 0.48) * (1 - part(t, 0.5, 0.54))
+        g.fill(Path(roundedRect: r, cornerRadius: S * 0.024, style: .continuous), with: .color(look.isMono ? RGB(0xcfcfd4).color : look.go.color))
+        tile(g, icon, x0 + s / 2, r.midY, s, lifted: 0, look: look)
+        text(g, "Mouse Rate", S * 0.041, .heavy, Look.night.color, x0 + s + S * 0.022, r.midY)
+        toggle(g, x1, r.midY, row * 0.5, on: part(t, 0.48, 0.54), color: Color(nsColor: .controlAccentColor), off: RGB(0x98a3a5))
 
-        // the icon on its way up
-        let start = CGPoint(x: S * 0.5, y: S * 0.775), end = CGPoint(x: x0 + s / 2, y: r.midY), big = S * 0.17
-        let px = start.x + (end.x - start.x) * go, py = start.y + (end.y - start.y) * go, size = big + (s - big) * go, lift = part(t, 0.1, 0.18) * (1 - landed)
-        tile(g, icon, px, py, size, lifted: lift, look: look)
-        let away = part(t, 0.54, 0.61), sw = CGPoint(x: x1 - row * 0.3, y: r.midY + row * 0.05)
-        let hx = px + size * 0.16 + (sw.x - px - size * 0.16) * away, hy = py + size * 0.16 + (sw.y - py - size * 0.16) * away
-        let tap = part(t, 0.6, 0.63) * (1 - part(t, 0.64, 0.67))
-        hand(g, hx, hy, S / 430 * (1 - 0.14 * tap))
-        if go == 0 { arrowUp(g, S * 0.655, S * 0.775 - S * 0.012 * sin(t / 0.16 * .pi), S / 900, look) }
-    }
-
-    private static func arrowUp(_ g: GraphicsContext, _ x: CGFloat, _ y: CGFloat, _ s: CGFloat, _ look: Look) {
-        Stage.block(g, x, y - 52 * s, -.pi / 2, s, look.isMono ? look.ink.color : look.go.color)
+        let from = CGPoint(x: S * 0.6, y: S * 0.86), to = CGPoint(x: x1 - row * 0.42, y: r.midY + row * 0.04)
+        hand(g, from.x + (to.x - from.x) * reach, from.y + (to.y - from.y) * reach, S / 400 * (1 - 0.14 * tap))
     }
 
     // MARK: into Applications

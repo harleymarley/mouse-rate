@@ -112,6 +112,7 @@ final class Robot {
         flow.begin()
         report("first screen")
         UserDefaults.standard.set("allow", forKey: "robotNext")
+        if !CommandLine.arguments.contains("--ask") { UserDefaults.standard.set(true, forKey: "robotQuiet") }     // macOS won't show its question
         UserDefaults.standard.synchronize()
         flow.actions.first { $0.id == "move" }?.run()
         wait(12) { self.report("STILL OPEN after moving"); UserDefaults.standard.removeObject(forKey: "robotNext"); NSApp.terminate(nil) }
@@ -130,12 +131,14 @@ final class Robot {
             self.report("after opening the list")
             self.say("System Settings window \(h.target.map { "\($0)" } ?? "not found"), panel \(p.map { "\($0.frame), visible \($0.isVisible)" } ?? "none"), in front: \(NSWorkspace.shared.frontmostApplication?.localizedName ?? "?")")
             if let v = p?.contentView { self.draw(v, "panel") }
-            self.wait(20) {
-                self.say("after a while the panel offers the + button: \(h.slow)")
-                if let v = p?.contentView { self.draw(v, "panel_slow") }
+            self.say("in the list: \(Access.freshAnswer()), the panel says \(h.stage)")
+            self.wait(4) {
+                self.say("a little later the panel says \(h.stage)")
+                if let v = p?.contentView { self.draw(v, "panel_later") }
                 h.inList = true
                 self.wait(0.5) {
                     if let v = p?.contentView { self.draw(v, "panel_switch") }
+                    UserDefaults.standard.removeObject(forKey: "robotQuiet")
                     if !wasOpen { NSRunningApplication.runningApplications(withBundleIdentifier: settings).forEach { $0.terminate() } }
                     self.wait(1.5) {
                         self.say("panel hides when System Settings is closed: \(p?.isVisible == false)")

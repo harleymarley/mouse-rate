@@ -27,7 +27,7 @@ Mouse Rate reads the mouse itself, below the browser, and counts how many update
 1. Open the download and drag Mouse Rate into Applications.
 2. Open it from there. macOS says it can't check the app, because the app has no paid Apple certificate yet. Click Done.
 3. Go to System Settings > Privacy & Security, scroll down and click Open Anyway.
-4. Press Start the test. An app can only read your mouse directly if you allow it, so Mouse Rate opens the Input Monitoring list and shows its icon right below it. Drag the icon into the list and make sure its switch is on. The test goes on by itself.
+4. Press Start the test, then Open the list. An app can only read your mouse directly if you allow it. Mouse Rate adds itself to the list, and you turn on its switch. The test goes on by itself. If macOS asks about keystrokes first, click Open System Settings. The same permission covers keyboards.
 
 If you open it straight from the download window, it offers to move itself into Applications, and it replaces an older copy that's already there.
 
@@ -54,7 +54,7 @@ You can save the result as a picture, copy it as a YouTube comment, or share it 
 
 Before 2.0, the switch could be on and Mouse Rate would still ask for it. macOS ties the permission to one exact copy of an app, and without a paid certificate every version counts as a different app. If an older copy was still in Applications, macOS could give the permission to that one.
 
-Since 2.0, Mouse Rate replaces the older copy, clears its own old entry before it opens the list, and checks every second whether the switch is on. If it's still stuck, select Mouse Rate in the list, remove it with the minus button, and press Open the list again. This does the same in Terminal:
+Since 2.0, Mouse Rate replaces the older copy, clears its own old entry before it opens the list, and checks every second whether the switch is on. If it's still stuck, select Mouse Rate in the list, remove it with the minus button, and press Open the list again. If Mouse Rate isn't in the list, click the plus button and pick it in Applications. This does the same in Terminal:
 
 ```
 tccutil reset ListenEvent com.almostperfecttech.mouserate
@@ -86,7 +86,7 @@ bash scripts/build.sh
 
 That builds the app for Apple silicon and Intel, makes `build/MouseRate.dmg`, puts the app in Applications and opens it. With `INSTALL=0` in front it only makes the file. `bash scripts/test.sh` checks the measuring rules with made-up mice.
 
-The downloads up to 1.0.3 were built by GitHub Actions. 2.0.0 was built on our own Mac with this script, because GitHub has retired the machine the old job ran on. Every download has its SHA-256 checksum next to it.
+The downloads up to 1.0.3 were built by GitHub Actions. The ones since 2.0.0 were built on our own Mac with this script, because GitHub has retired the machine the old job ran on. Every download has its SHA-256 checksum next to it.
 
 | File | What it does |
 | --- | --- |

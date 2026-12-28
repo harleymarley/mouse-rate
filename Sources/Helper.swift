@@ -1,15 +1,13 @@
 // Helper.swift
-// The small panel that stays under the System Settings window while the permission is given. The icon in it is the
-// real app: people drag it up into the Input Monitoring list. The panel follows the window, hides when it's closed,
-// and says what to do next.
+// The small panel that stays under the System Settings window while the permission is given. It shows the row to look
+// for and the switch to turn on, follows the window, hides when it's closed, and says what to do next.
 
 import SwiftUI
 import AppKit
 
 final class Helper: ObservableObject {
-    enum Moment { case drag, dragging, dropped, turnOn, done }
-    @Published private(set) var stage = Moment.drag
-    @Published private(set) var slow = false        // it has taken a while, so another way is offered
+    enum Moment { case turnOn, add, done }
+    @Published private(set) var stage = Moment.turnOn
     @Published private(set) var look = Look.teal
 
     private weak var flow: Flow?
@@ -20,17 +18,21 @@ final class Helper: ObservableObject {
 
     init(flow: Flow) { self.flow = flow }
 
-    /// macOS has the app in its list, but the switch is off.
-    var inList = false {
-        didSet { if inList && stage != .done { stage = .turnOn } else if !inList && stage == .turnOn { stage = .drag } }
+    /// macOS has the app in its list, with the switch off. It gets there by asking. If it doesn't show up, the panel
+    /// explains the + button.
+    var inList = false { didSet { settle() } }
+
+    private func settle() {
+        guard stage != .done else { return }
+        let next = inList || Date().timeIntervalSince(shownAt) < 6 ? Moment.turnOn : .add
+        if next != stage { withAnimation(.easeOut(duration: 0.15)) { stage = next } }
     }
 
     func refresh() { look = flow?.look ?? .teal }
 
     func show() {
         refresh()
-        stage = .drag
-        slow = false
+        stage = .turnOn
         shownAt = Date()
         if panel == nil {
             let p = NSPanel(contentRect: CGRect(origin: .zero, size: Helper.size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -61,11 +63,6 @@ final class Helper: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in self?.close() }
     }
 
-    func drag(started: Bool, accepted: Bool = false) {
-        guard stage != .done else { return }
-        withAnimation(.easeOut(duration: 0.15)) { stage = started ? .dragging : accepted ? .dropped : .drag }
-    }
-
     private static let settings = "com.apple.systempreferences"
 
     /// The System Settings window, in AppKit's coordinates.
@@ -84,11 +81,10 @@ final class Helper: ObservableObject {
     private func follow() {
         guard let panel = panel else { return }
         let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
-        guard stage == .dragging || front == Helper.settings || front == Access.bundleID, let w = settingsWindow() else {
+        guard front == Helper.settings || front == Access.bundleID, let w = settingsWindow() else {
             if panel.isVisible && stage != .done { panel.orderOut(nil) }
             return
         }
-        if !slow && Date().timeIntervalSince(shownAt) > 25 && (stage == .drag || stage == .dropped) { withAnimation { slow = true } }
         let screen = NSScreen.screens.first { $0.frame.intersects(w) } ?? NSScreen.main, room = screen?.visibleFrame ?? w, s = Helper.size
         let x = clamp(w.midX - s.width / 2, room.minX + 12, room.maxX - s.width - 12)
         let y = max(w.minY - s.height - 12, room.minY + 12)     // under the window, or over its lower edge if there's no room
@@ -101,37 +97,30 @@ final class Helper: ObservableObject {
 struct HelperView: View {
     @ObservedObject var helper: Helper
     @StateObject private var hop = Flag()
+    @StateObject private var flip = Flag()
+    private let beat = Timer.publish(every: 1.15, on: .main, in: .common).autoconnect()
     private var look: Look { helper.look }
+    private var still: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
 
     private var title: String {
         switch helper.stage {
-        case .drag: return "Drag me up into the list."
-        case .dragging: return "Now drop me in the list."
-        case .dropped: return "Good. Now check my switch."
-        case .turnOn: return "I’m in. Turn my switch on."
+        case .turnOn: return "Turn my switch on."
+        case .add: return "Add me with the +."
         case .done: return "That’s it. Thank you."
         }
     }
 
     private var more: String {
         switch helper.stage {
+        case .turnOn: return "I’m in the list up there. macOS may ask for your password."
+        case .add: return "Click the + under the list. Then pick Mouse Rate in Applications."
         case .done: return "Let’s go back to your mouse."
-        case .turnOn: return "macOS may ask for your password first."
-        default: return helper.slow ? "Not working? Click the + under the list and pick Mouse Rate in Applications." : "macOS may ask for your password. Then make sure my switch is on."
         }
     }
 
     var body: some View {
-        HStack(spacing: 16) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.white)
-                VStack(spacing: 5) {
-                    DragIcon(helper: helper).frame(width: 74, height: 74).opacity(helper.stage == .dragging ? 0.3 : 1)
-                    Text("Mouse Rate").font(Face.font(16, .bold)).foregroundColor(Look.night.color)
-                }
-            }
-            .frame(width: 124, height: 124)
-            .offset(y: hop.on ? -9 : 5)
+        HStack(spacing: 18) {
+            card
             Canvas { g, size in
                 if helper.stage == .done {
                     var c = g
@@ -157,50 +146,47 @@ struct HelperView: View {
             }
             .buttonStyle(.plain).padding(8).accessibilityLabel("Close")
         }
-        .onAppear { if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { withAnimation(.easeInOut(duration: 0.62).repeatForever(autoreverses: true)) { hop.on = true } } }
+        .onAppear { if !still { withAnimation(.easeInOut(duration: 0.62).repeatForever(autoreverses: true)) { hop.on = true } } }
+        .onReceive(beat) { _ in if !still { withAnimation(.easeOut(duration: 0.18)) { flip.on.toggle() } } }
+    }
+
+    /// The row to look for: the app's icon, its name, and the switch turning on. Or the button that adds it.
+    private var card: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.white)
+            VStack(spacing: 5) {
+                Image(nsImage: Brand.iconFile ?? NSApp.applicationIconImage).resizable().frame(width: 54, height: 54)
+                Text("Mouse Rate").font(Face.font(15, .bold)).foregroundColor(Look.night.color)
+                if helper.stage == .add { PlusKey() } else { MiniSwitch(on: helper.stage == .done || still || flip.on) }
+            }
+        }
+        .frame(width: 124, height: 132)
+        .accessibilityHidden(true)
     }
 }
 
-/// The app's icon. Dragging it drags the app itself.
-struct DragIcon: NSViewRepresentable {
-    let helper: Helper
-    func makeNSView(context: Context) -> DragIconView { DragIconView(helper: helper) }
-    func updateNSView(_ v: DragIconView, context: Context) {}
+/// A switch like the one in the list, in the color the person's Mac uses for it.
+struct MiniSwitch: View {
+    let on: Bool
+    var body: some View {
+        ZStack(alignment: on ? .trailing : .leading) {
+            Capsule().fill(on ? Color(nsColor: .controlAccentColor) : Lesson.off.color)
+            Circle().fill(Color.white).frame(width: 20, height: 20).padding(3)
+        }
+        .frame(width: 46, height: 26)
+    }
 }
 
-final class DragIconView: NSImageView, NSDraggingSource {
-    private let helper: Helper
-    private var from: NSPoint?
-
-    init(helper: Helper) {
-        self.helper = helper
-        super.init(frame: .zero)
-        image = Brand.iconFile ?? NSApp.applicationIconImage
-        imageScaling = .scaleProportionallyUpOrDown
-        isEditable = false
-        setContentHuggingPriority(.defaultLow, for: .horizontal)
-        setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        setContentCompressionResistancePriority(.defaultLow, for: .vertical)
-        setAccessibilityLabel("Mouse Rate. Drag it into the list.")
+/// The button under the list that adds an app.
+struct PlusKey: View {
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Lesson.off.color)
+            Path { p in p.move(to: CGPoint(x: 23, y: 7)); p.addLine(to: CGPoint(x: 23, y: 19)); p.move(to: CGPoint(x: 17, y: 13)); p.addLine(to: CGPoint(x: 29, y: 13)) }
+                .stroke(Look.night.color, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+        }
+        .frame(width: 46, height: 26)
     }
-
-    required init?(coder: NSCoder) { fatalError("not used") }
-
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-    override func resetCursorRects() { addCursorRect(bounds, cursor: .openHand) }
-    override func mouseDown(with e: NSEvent) { from = e.locationInWindow }
-
-    override func mouseDragged(with e: NSEvent) {
-        guard let start = from, hypot(e.locationInWindow.x - start.x, e.locationInWindow.y - start.y) > 3 else { return }
-        from = nil
-        let item = NSDraggingItem(pasteboardWriter: Bundle.main.bundleURL as NSURL)
-        item.setDraggingFrame(bounds, contents: image)
-        beginDraggingSession(with: [item], event: e, source: self)
-    }
-
-    func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation { [.copy, .link, .generic] }
-    func draggingSession(_ session: NSDraggingSession, willBeginAt p: NSPoint) { helper.drag(started: true) }
-    func draggingSession(_ session: NSDraggingSession, endedAt p: NSPoint, operation: NSDragOperation) { helper.drag(started: false, accepted: operation != []) }
 }
 
 #if TESTING

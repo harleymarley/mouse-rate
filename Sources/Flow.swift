@@ -288,8 +288,8 @@ final class Flow: ObservableObject {
         stage.want = Stage.rest
         stage.showRing(.whole, 0)
         stage.write(["macOS needs", "your okay."])
-        show("An app can only read your mouse if you say so. Press the button, then drag my icon up into the list that opens.")
-        fine = "I only count how often your mouse reports. I never see your keys or your clicks, and I can’t send anything, because I have no network code."
+        show("An app can only read your mouse if you say so. Press the button, and turn on my switch in the list that opens.")
+        fine = "The list talks about your keyboard, because this permission covers both. I only count how often your mouse reports. I don’t look at what’s in the reports, and I can’t send anything, because I have no network code."
         actions = [Action("Open the list", id: "open") { [weak self] in self?.openList() },
                    Action("Skip the speed", .link) { [weak self] in self?.skip() }]
     }
@@ -304,10 +304,14 @@ final class Flow: ObservableObject {
                 guard let self = self, self.screen == .allow else { return }
                 self.rename("open", "Open it again")
                 if already { self.allowed(); return }
-                Access.openList()
                 Access.resume(at: .move)         // System Settings may offer to quit and reopen the app
-                self.show("Drag my icon up into the list. I’ll notice, and we’ll go on from there.")
-                self.helper?.show()
+                self.show("Turn on my switch in the list. If macOS asks something first, click Open System Settings. I’ll notice, and we’ll go on from there.")
+                DispatchQueue.global(qos: .userInitiated).async { Access.ask() }
+                self.after(900, "list") { [weak self] in     // if macOS has a question, it comes up first
+                    guard let self = self, self.screen == .allow else { return }
+                    Access.openList()
+                    self.helper?.show()
+                }
                 self.watch()
             }
         }

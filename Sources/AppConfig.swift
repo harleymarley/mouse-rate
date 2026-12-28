@@ -2,7 +2,7 @@
 // build.sh rewrites the values below at build time. The defaults are used for local builds.
 
 enum AppConfig {
-    static let version = "2.0.0"
+    static let version = "2.0.1"
     static let repoURL = "https://github.com/harleymarley/mouse-rate"
     static let siteURL = "https://mouse.almostperfecttech.com"
     /// Where "Copy for YouTube" sends people: the Almost Perfect Mac mouse video.
